@@ -1,0 +1,49 @@
+# docker compose -f deploy/docker-compose.yml up --build   ->  http://localhost:8100
+x-common: &common
+  build: {context: .., dockerfile: deploy/Dockerfile}
+  environment: &env
+    ODA_CATALOG_URL: http://catalog:8101
+    ODA_PARTY_URL: http://party:8102
+    ODA_ORDERING_URL: http://ordering:8103
+    ODA_FULFILLMENT_URL: http://fulfillment:8104
+    ODA_USAGE_URL: http://usage:8105
+    ODA_BILLING_URL: http://billing:8106
+    ODA_PAYMENT_URL: http://payment:8107
+    ODA_TROUBLE_URL: http://trouble:8108
+    ODA_INTERACTION_URL: http://interaction:8109
+  volumes: [odadata:/data]
+services:
+  gateway:
+    <<: *common
+    command: ["uvicorn", "gateway.app:app", "--host", "0.0.0.0", "--port", "8100"]
+    ports: ["8100:8100"]
+    depends_on: [catalog, party, ordering, fulfillment, usage, billing, payment, trouble, interaction]
+  catalog:
+    <<: *common
+    command: ["uvicorn", "services.catalog.app:app", "--host", "0.0.0.0", "--port", "8101"]
+  party:
+    <<: *common
+    command: ["uvicorn", "services.party.app:app", "--host", "0.0.0.0", "--port", "8102"]
+  ordering:
+    <<: *common
+    command: ["uvicorn", "services.ordering.app:app", "--host", "0.0.0.0", "--port", "8103"]
+  fulfillment:
+    <<: *common
+    command: ["uvicorn", "services.fulfillment.app:app", "--host", "0.0.0.0", "--port", "8104"]
+  usage:
+    <<: *common
+    command: ["uvicorn", "services.usage.app:app", "--host", "0.0.0.0", "--port", "8105"]
+  billing:
+    <<: *common
+    command: ["uvicorn", "services.billing.app:app", "--host", "0.0.0.0", "--port", "8106"]
+  payment:
+    <<: *common
+    command: ["uvicorn", "services.payment.app:app", "--host", "0.0.0.0", "--port", "8107"]
+  trouble:
+    <<: *common
+    command: ["uvicorn", "services.trouble.app:app", "--host", "0.0.0.0", "--port", "8108"]
+  interaction:
+    <<: *common
+    command: ["uvicorn", "services.interaction.app:app", "--host", "0.0.0.0", "--port", "8109"]
+volumes:
+  odadata: {}

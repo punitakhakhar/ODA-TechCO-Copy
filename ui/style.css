@@ -1,0 +1,27 @@
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mute:#667085;--line:#e4e7ec;--brand:#5b3cc4;--ok:#12805c;--warn:#b54708;--bad:#b42318;--info:#175cd3}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#1f1640;color:#fff;padding:10px 20px;display:flex;align-items:center;gap:18px}
+header b{font-size:17px}header nav{display:flex;gap:4px;margin-left:auto}
+header nav button{background:transparent;color:#d6ccff;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:14px}
+header nav button.on{background:#3a2b78;color:#fff}
+main{padding:18px 20px;max-width:1280px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15px}.card h4{margin:12px 0 6px;font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:12px}
+button.b{background:var(--brand);color:#fff;border:0;border-radius:6px;padding:6px 11px;cursor:pointer;font-size:13px;margin:2px}
+button.s{background:#fff;color:var(--brand);border:1px solid var(--brand)}button.b:disabled{opacity:.5}
+input,select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:#eef;color:var(--info);white-space:nowrap}
+.pill.completed,.pill.settled,.pill.closed,.pill.resolved,.pill.active,.pill.implemented,.pill.succeeded,.pill.pass,.pill.cleared{background:#e7f6ef;color:var(--ok)}
+.pill.held,.pill.pendingPayment,.pill.pending,.pill.onHold,.pill.partiallyPaid,.pill.suspended,.pill.pendingApproval,.pill.inProgress,.pill.raised{background:#fff4e5;color:var(--warn)}
+.pill.rejected,.pill.writtenOff,.pill.terminated,.pill.failed,.pill.fail,.pill.declined{background:#fdecec;color:var(--bad)}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.plan{border:1px solid var(--line);border-radius:10px;padding:12px}.plan .p{font-size:22px;font-weight:700;color:var(--brand)}
+.mute{color:var(--mute);font-size:12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tl{border-left:2px solid var(--line);margin:6px 0 0 6px;padding-left:12px}.tl div{margin:3px 0;font-size:12.5px}
+.tl .lane{color:var(--mute);font-size:11px}
+pre{background:#0f1222;color:#d7dcff;padding:12px;border-radius:8px;max-height:520px;overflow:auto;font-size:12px;white-space:pre-wrap}
+.toast{position:fixed;right:16px;bottom:16px;background:#1f1640;color:#fff;padding:10px 14px;border-radius:8px;max-width:420px;display:none}
+.kpi{font-size:22px;font-weight:700}.kpis{display:flex;gap:24px;flex-wrap:wrap}

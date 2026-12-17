@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "oda-techco": {
+      "command": "python",
+      "args": ["-m", "mcp_server.server"],
+      "cwd": "/ABSOLUTE/PATH/TO/oda-techco",
+      "env": { "ODA_GATEWAY": "http://127.0.0.1:8100/api", "PYTHONPATH": "/ABSOLUTE/PATH/TO/oda-techco" }
+    }
+  }
+}
