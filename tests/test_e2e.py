@@ -154,3 +154,47 @@ def test_trouble_to_resolve_and_problem_to_solution(customer):
     assert changes, "recurrence should open a P2S change request"
     cr = api("POST", f"/trouble/changeRequest/{changes[0]['id']}/decision", json={"approver": "change-manager", "approve": True})
     assert cr["state"] == "implemented"
+
+
+# ---------- Agent guardrails enforced in code (not only in prompts) ----------
+def _billed_customer(name, pincode="560001"):
+    cust = api("POST", "/party/customer", json={"name": name, "email": "g@example.com", "phone": "3", "pincode": pincode})
+    _, bill = place_and_pay(cust["id"], "PO-FIB-599")
+    return cust, bill
+
+
+def test_credit_cannot_exceed_disputed_amount():
+    cust, bill = _billed_customer("Cap Test")
+    q = api("POST", "/billing/billInquiry", json={"billId": bill["id"], "customerId": cust["id"], "description": "x", "disputedAmount": 100})
+    r = c.post(f"/billing/billInquiry/{q['id']}/assess", json={"adjustmentAmount": 300, "reason": "too much"})
+    assert r.status_code == 422
+    assert api("GET", f"/billing/billInquiry/{q['id']}")["state"] == "acknowledged"
+
+
+def test_auto_credit_limit_is_per_bill_not_per_inquiry():
+    cust, bill = _billed_customer("Split Test")
+    first = api("POST", "/billing/billInquiry", json={"billId": bill["id"], "customerId": cust["id"], "description": "a", "disputedAmount": 400})
+    assert api("POST", f"/billing/billInquiry/{first['id']}/assess", json={"adjustmentAmount": 400, "reason": "goodwill"})["state"] == "closed"
+    second = api("POST", "/billing/billInquiry", json={"billId": bill["id"], "customerId": cust["id"], "description": "b", "disputedAmount": 400})
+    second = api("POST", f"/billing/billInquiry/{second['id']}/assess", json={"adjustmentAmount": 400, "reason": "goodwill"})
+    assert second["state"] == "pendingApproval"     # 400 + 400 > 500 on the same bill
+
+
+def test_order_fallout_retry_limited_to_one():
+    o = api("POST", "/ordering/productOrder", json={"customerId": "CUST-1002", "items": [{"productOfferingId": "PO-MOB-399"}],
+                                                     "simulateFailure": "resourceTest"})
+    api("POST", "/payment/payment", json={"billId": o["initialBillId"]})
+    api("POST", f"/ordering/productOrder/{o['id']}/retry")
+    r = c.post(f"/ordering/productOrder/{o['id']}/retry")
+    assert r.status_code == 409
+
+
+def test_mcp_run_collections_requires_preview(monkeypatch):
+    import json, datetime as dt
+    from mcp_server import server
+    as_of = str(dt.date(2000, 1, 1))   # before any due date, so the real run changes nothing
+    server._previewed.discard(as_of)
+    refused = json.loads(server.run_collections(as_of))
+    assert refused["error"] == 412
+    assert json.loads(server.preview_collections(as_of))["dryRun"] is True
+    assert "actions" in json.loads(server.run_collections(as_of))

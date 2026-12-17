@@ -25,7 +25,7 @@ pip install -r requirements.txt
 python run_all.py --reset           # starts 9 services + gateway; Ctrl+C stops
 # open http://localhost:8100        # customer portal, operations console, AI agents, events
 python scripts/demo_journey.py      # narrated end-to-end journey (in another terminal)
-pytest -q tests                     # 8 end-to-end acceptance tests
+pytest -q tests                     # 12 end-to-end acceptance + guardrail tests
 ```
 Docker: `docker compose -f deploy/docker-compose.yml up --build`.
 
@@ -40,8 +40,9 @@ sees its allow-listed tools. Claude Desktop / Claude Code can use the same serve
 (or `claude mcp add oda-techco -- python -m mcp_server.server` from the repo root). Agent runs from the UI use the
 gateway's `/api/agents/run`.
 
-Guardrails: no tool can approve a P2S change request; bill credits above ₹500 wait for a supervisor; collections are
-previewed before they run; agents report what needs a human.
+Guardrails (enforced in code, not only in prompts): no tool can approve a P2S change request; auto credits above ₹500
+per bill wait for a supervisor and no credit can exceed the disputed amount; a held order can be retried once; the MCP
+server refuses `run_collections` until the same date was previewed; agents report what needs a human.
 
 ## Demo script (UI)
 1. **Customer portal** as Asha → buy *Fiber 100 Mbps* → pay the initial invoice → watch the 20-step order journey.

@@ -298,6 +298,12 @@ def assess(id: str, body: AssessIn):
     q = store.get("billInquiry", id) or _nf("billInquiry", id)
     if q["state"] not in ("acknowledged", "inProgress"):
         raise HTTPException(409, f"inquiry is {q['state']}")
+    if body.adjustmentAmount > 0:
+        bill = _get(q["billId"])
+        if q.get("disputedAmount") and body.adjustmentAmount > q["disputedAmount"] + 0.009:
+            raise HTTPException(422, f"adjustment INR {body.adjustmentAmount} exceeds disputed amount INR {q['disputedAmount']}")
+        if body.adjustmentAmount > bill["totalAmount"] + 0.009:
+            raise HTTPException(422, f"adjustment INR {body.adjustmentAmount} exceeds bill total INR {bill['totalAmount']}")
     q["log"].append({"time": now_iso(), "note": f"Assessed by {body.actor}: {body.reason}"})
     q["assessment"] = body.model_dump()
     if body.adjustmentAmount <= 0:
@@ -305,12 +311,26 @@ def assess(id: str, body: AssessIn):
         q["resolution"] = f"No adjustment: {body.reason}"
         store.save("billInquiry", q)
         return _close_inquiry(q)
-    if body.adjustmentAmount > ADJUSTMENT_AUTO_LIMIT and body.actor != "human":
+    # the auto limit is per bill, not per inquiry, so a large credit can't be split across several inquiries
+    already = _auto_credited(q["billId"])
+    if already + body.adjustmentAmount > ADJUSTMENT_AUTO_LIMIT and body.actor != "human":
         q["state"] = "pendingApproval"
-        q["log"].append({"time": now_iso(), "note": f"Adjustment INR {body.adjustmentAmount} exceeds auto limit {ADJUSTMENT_AUTO_LIMIT}; human approval required"})
+        q["log"].append({"time": now_iso(), "note": f"Adjustment INR {body.adjustmentAmount} (INR {already} already auto-credited on this bill) "
+                                                    f"exceeds auto limit {ADJUSTMENT_AUTO_LIMIT}; human approval required"})
         store.save("billInquiry", q)
         return q
     return _apply_adjustment(q, body.adjustmentAmount, body.actor)
+
+
+def _auto_credited(bill_id):
+    """Credits on a bill that were applied without a human approver."""
+    total = 0.0
+    for q in store.list("billInquiry", billId=bill_id):
+        a = q.get("assessment") or {}
+        if q["state"] in ("resolved", "closed") and a.get("adjustmentAmount", 0) > 0 \
+                and not q.get("approvedBy") and a.get("actor") != "human":
+            total += a["adjustmentAmount"]
+    return money(total)
 
 
 @app.post("/billInquiry/{id}/approve", tags=["TMF678-inquiry"])
@@ -318,6 +338,7 @@ def approve(id: str, approver: str = "billing-supervisor"):
     q = store.get("billInquiry", id) or _nf("billInquiry", id)
     if q["state"] != "pendingApproval":
         raise HTTPException(409, f"inquiry is {q['state']}")
+    q["approvedBy"] = approver
     return _apply_adjustment(q, q["assessment"]["adjustmentAmount"], approver)
 
 

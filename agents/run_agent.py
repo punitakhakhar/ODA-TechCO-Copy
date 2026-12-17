@@ -62,7 +62,7 @@ async def claude_loop(session, spec, tools, goal):
     for turn in range(30):
         resp = await client.beta.messages.create(
             model=MODEL, max_tokens=16000, system=spec["system"], tools=api_tools, messages=messages,
-            output_config={"effort": "medium"},
+            thinking={"type": "adaptive"}, output_config={"effort": "medium"},
             betas=["server-side-fallback-2026-07-01"], fallbacks="default")
         messages.append({"role": "assistant", "content": resp.content})   # keep blocks intact (thinking, tool_use)
         for b in resp.content:
