@@ -9,6 +9,8 @@ from common.app import create_app
 from common.client import call, notify, publish
 from common.util import now_iso
 
+MAX_FALLOUT_RETRIES = 1   # one automatic retry of a technical fallout; after that a human decides
+
 app, store = create_app("ordering", "Product Order Capture & Orchestration", "TMFC002/TMFC003", ["TMF622"])
 
 
@@ -147,6 +149,9 @@ def retry(id: str):
     order = _get(id)
     if order["state"] != "held" or not order.get("serviceOrderId"):
         raise HTTPException(409, f"order {id} is {order['state']}; only fulfillment fallouts can be retried")
+    if order.get("falloutRetries", 0) >= MAX_FALLOUT_RETRIES:
+        raise HTTPException(409, f"order {id} already retried {order['falloutRetries']} time(s); needs a human (cancel or escalate)")
+    order["falloutRetries"] = order.get("falloutRetries", 0) + 1
     _m(order, "Manage Order Fallout", detail="remediation + retry requested")
     so = call("fulfillment", "POST", f"/serviceOrder/{order['serviceOrderId']}/retry")
     order["state"] = "inProgress"

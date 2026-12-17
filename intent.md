@@ -67,3 +67,5 @@ settlement, network inventory discovery, authentication/authorisation (add OAuth
 6. Invoice exception detected by validation → reissue → `sent`.
 7. Dunning: reminder → suspension (ticket diagnosis says “account”) → write-off with bad-debt ledger entry.
 8. Two resource faults on the same port → T2R resolved & closed twice → P2S change request → human approval → implemented.
+9. Agent guardrails hold in code: credit ≤ disputed amount; auto-credit limit ₹500 is per bill; one fallout retry per order;
+   `run_collections` (MCP) refused until previewed for the same date.

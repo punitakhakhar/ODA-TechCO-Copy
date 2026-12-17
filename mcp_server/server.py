@@ -3,8 +3,9 @@ Transport: stdio (default) or streamable-http (`python -m mcp_server.server --ht
 Guardrails are enforced HERE, not in prompts:
   * no tool approves a P2S change request (human change authority only)
   * bill adjustments above INR 500 go to pendingApproval in the billing service
-  * write-offs only happen through the dunning policy; agents preview with dry-run first."""
-import json, os, sys
+  * write-offs only happen through the dunning policy; run_collections is refused until the same date was previewed
+  * a held order can be retried once (ordering service); credits can't exceed the disputed amount or the bill."""
+import datetime, json, os, sys
 import httpx, logging
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
@@ -77,7 +78,8 @@ def get_order(order_id: str) -> str:
 
 @mcp.tool()
 def retry_order_fallout(order_id: str) -> str:
-    """Manage Order Fallout: remediate faulty resources of a HELD order (fulfillment fallout only) and resume delivery."""
+    """Manage Order Fallout: remediate faulty resources of a HELD order (fulfillment fallout only) and resume delivery.
+    One retry per order; a second retry is refused and the order needs a human."""
     return _call("POST", f"/ordering/productOrder/{order_id}/retry")
 
 
@@ -132,20 +134,36 @@ def list_bill_inquiries(state: str = "") -> str:
 
 @mcp.tool()
 def assess_bill_inquiry(inquiry_id: str, adjustment_amount: float, reason: str) -> str:
-    """Assess a bill inquiry. adjustment_amount 0 = no adjustment. Credits above INR 500 are parked for human approval."""
+    """Assess a bill inquiry. adjustment_amount 0 = no adjustment (the inquiry is closed as rejected).
+    Credit may not exceed the disputed amount or the bill total. If auto credits on the same bill would total more
+    than INR 500, the credit is parked for human approval instead of applied."""
     return _call("POST", f"/billing/billInquiry/{inquiry_id}/assess", {"adjustmentAmount": adjustment_amount, "reason": reason, "actor": "billing-agent"})
+
+
+_previewed: set[str] = set()   # as_of dates previewed in this server session (guardrail for run_collections)
+
+
+def _as_of(as_of: str) -> str:
+    return as_of or datetime.date.today().isoformat()
 
 
 @mcp.tool()
 def preview_collections(as_of: str = "") -> str:
-    """DRY RUN of the dunning policy as of a date (YYYY-MM-DD): which overdue bills get reminder / suspension / write-off."""
-    return _call("POST", "/payment/collections/run", {"asOf": as_of or None, "dryRun": True})
+    """DRY RUN of the dunning policy as of a date (YYYY-MM-DD): which overdue bills get reminder / suspension / write-off.
+    Required before run_collections for the same date."""
+    out = _call("POST", "/payment/collections/run", {"asOf": _as_of(as_of), "dryRun": True})
+    if '"error"' not in out[:20]:
+        _previewed.add(_as_of(as_of))
+    return out
 
 
 @mcp.tool()
 def run_collections(as_of: str = "") -> str:
-    """Execute the dunning policy as of a date: 1-14 days overdue reminder, 15-44 suspend services, 45+ write off bad debt."""
-    return _call("POST", "/payment/collections/run", {"asOf": as_of or None, "dryRun": False})
+    """Execute the dunning policy as of a date: 1-14 days overdue reminder, 15-44 suspend services, 45+ write off bad debt.
+    Refused unless preview_collections was run for the same date first."""
+    if _as_of(as_of) not in _previewed:
+        return json.dumps({"error": 412, "detail": f"run preview_collections for {_as_of(as_of)} first"})
+    return _call("POST", "/payment/collections/run", {"asOf": _as_of(as_of), "dryRun": False})
 
 
 @mcp.tool()
@@ -159,7 +177,7 @@ def list_payments(customer_id: str = "") -> str:
 def list_tickets(state: str = "") -> str:
     """Trouble tickets. state: acknowledged | inProgress | pending | resolved | closed."""
     return _slim("/trouble/troubleTicket", ["id", "customerId", "productId", "category", "ticketType", "state", "description",
-                                            "attempts", "resolution"], {"state": state})
+                                            "attempts", "resolution", "statusChangeReason"], {"state": state})
 
 
 @mcp.tool()

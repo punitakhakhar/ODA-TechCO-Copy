@@ -4,15 +4,19 @@ Generated 2026-12-16 on Python 3.13.18. Services started with `python run_all.py
 
 ## 1. Automated acceptance tests (`pytest -v tests`) — maps to intent.md §8
 ```
-tests/test_e2e.py::test_order_to_activation_fiber PASSED                 [ 12%]
-tests/test_e2e.py::test_feasibility_rejected PASSED                      [ 25%]
-tests/test_e2e.py::test_credit_held PASSED                               [ 37%]
-tests/test_e2e.py::test_resource_fallout_and_retry PASSED                [ 50%]
-tests/test_e2e.py::test_bill_cycle_with_usage_and_inquiry PASSED         [ 62%]
-tests/test_e2e.py::test_invoice_validation_exception_and_reissue PASSED  [ 75%]
-tests/test_e2e.py::test_dunning_suspend_restore_and_bad_debt PASSED      [ 87%]
-tests/test_e2e.py::test_trouble_to_resolve_and_problem_to_solution PASSED [100%]
-============================== 8 passed in 1.08s ===============================
+tests/test_e2e.py::test_order_to_activation_fiber PASSED                 [  8%]
+tests/test_e2e.py::test_feasibility_rejected PASSED                      [ 16%]
+tests/test_e2e.py::test_credit_held PASSED                               [ 25%]
+tests/test_e2e.py::test_resource_fallout_and_retry PASSED                [ 33%]
+tests/test_e2e.py::test_bill_cycle_with_usage_and_inquiry PASSED         [ 41%]
+tests/test_e2e.py::test_invoice_validation_exception_and_reissue PASSED  [ 50%]
+tests/test_e2e.py::test_dunning_suspend_restore_and_bad_debt PASSED      [ 58%]
+tests/test_e2e.py::test_trouble_to_resolve_and_problem_to_solution PASSED [ 66%]
+tests/test_e2e.py::test_credit_cannot_exceed_disputed_amount PASSED      [ 75%]
+tests/test_e2e.py::test_auto_credit_limit_is_per_bill_not_per_inquiry PASSED [ 83%]
+tests/test_e2e.py::test_order_fallout_retry_limited_to_one PASSED        [ 91%]
+tests/test_e2e.py::test_mcp_run_collections_requires_preview PASSED      [100%]
+============================== 12 passed in 2.12s ==============================
 ```
 
 ## 2. Narrated end-to-end journey (`python scripts/demo_journey.py`)
